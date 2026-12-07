@@ -115,12 +115,15 @@ function acknowledge(f: ReturnType<typeof fixture>) {
   checkbox.dispatchEvent(new f.window.Event('change', { bubbles: true }));
 }
 
-test('live guide diagnostics navigate current blocks, refresh after undo/redo and restore recovered drafts', async () => {
+test('live guide diagnostics navigate current blocks, refresh after undo/redo and restore recovered drafts', async (t) => {
   const text = '# Guide\r\n.\r\n## Bad\r\n.\r\nOriginal';
   const store = new MemoryStore();
   const f = fixture(store, text, true);
   f.click('[data-inline-edit-path]');
-  await f.settle();
+  // Source verification uses async Web Crypto, which can outlast a fixed delay.
+  await t.waitFor(() =>
+    assert.ok(f.document.querySelector('[data-canvas-undo]')),
+  );
   assert.ok(
     f.document
       .querySelector('[data-canvas-undo]')!
@@ -175,7 +178,7 @@ test('live guide diagnostics navigate current blocks, refresh after undo/redo an
   f.click('[data-editor-exit]');
   const recovered = fixture(store, text, true);
   recovered.click('[data-inline-edit-path]');
-  await recovered.settle();
+  await t.waitFor(() => assert.ok(recovered.controller.session));
   assert.equal(
     recovered.controller.session!.content(),
     text.replace('## Bad', '## __Fixed__'),
