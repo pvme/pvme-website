@@ -1,12 +1,10 @@
 # PvME Website
 
-An Astro site for RuneScape 3 boss guides, Slayer methods, resources and tools.
-Guide content lives in [pvme-guides](https://github.com/pvme/pvme-guides); this
-repository turns it into searchable pages and provides the website editor.
+An Astro site for PvME RuneScape 3 guides, resources and tools. Guide content lives in [pvme-guides](https://github.com/pvme/pvme-guides); this repository builds the website and its inline editor.
 
-## Start developing
+## Getting started
 
-Use **Node.js 24**. Clone `pvme-guides` beside this checkout:
+Use **Node.js 24** and clone `pvme-guides` beside this checkout:
 
 ```text
 Dev/
@@ -14,74 +12,40 @@ Dev/
   pvme-guides/
 ```
 
-Run from `pvme-website`:
+From `pvme-website`, run:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open **http://localhost:4321**. The dev server requires that port. Use `localhost`
-consistently for authentication; `127.0.0.1` has a different origin and cookies.
-The parser is installed by npm; no adjacent parser checkout is required.
+Open **http://localhost:4321**. Use this host and port for local authentication. For a different guide location, copy [.env.example](.env.example) to `.env` and set `GUIDES_DIR`. Restart after environment or catalogue changes.
 
-For another guide location, copy [.env.example](.env.example) to `.env` and set
-`GUIDES_DIR`. Restart the dev server after environment or catalogue changes,
-especially changes to generated routes or page names.
+## Making changes
 
-## How the site works
+- **Guide content:** edit your local `pvme-guides` checkout.
+- **Pages and UI:** `src/pages/`, `src/layouts/`, `src/components/`, `src/styles/`.
+- **Browser behavior and editing:** `src/scripts/`.
+- **Rendering, source maps and API integration:** `src/lib/`.
+- **Navigation, names and classifications:** [Catalogue configuration](catalogue/README.md).
+- **Artwork:** `src/assets/bosses/` and `src/assets/slayer/`. Boss images use the URL slug as the filename, such as `ivar.webp` (1200 × 675 WebP).
 
-1. The catalogue reads guide files and detects subjects, methods and combat styles.
-   Website configuration supplies collections, navigation and editorial overrides.
-2. `@pvme/guide-parser` parses the guide syntax. The website renderer turns that
-   output into HTML and source maps for inline editing.
-3. Astro builds static pages, search data and preset previews into `dist/`.
-   Browser scripts handle filters, navigation and editing.
-4. Authenticated editing loads fresh source from the shared Guide Editor API.
-   Submission uses its strict v2 API; GitHub writes happen in that backend.
+Development and build commands prepare catalogue data and preset previews automatically. Edit their inputs, not generated files in `catalogue/public/data/`, `public/preset-previews/` or `dist/`. Keep guide and website commits separate.
 
-`npm run dev` and `npm run build` prepare the catalogue and preset previews
-automatically. Generated files in `catalogue/public/data/`, `public/preset-previews/`
-and `dist/` are ignored; edit their inputs instead.
+## Commands
 
-## Where to make changes
+| Command                   | Purpose                                     |
+| ------------------------- | ------------------------------------------- |
+| `npm run dev`             | Prepare data and start the dev server       |
+| `npm run build`           | Prepare data, check types and build `dist/` |
+| `npm run preview`         | Preview the built site                      |
+| `npm run verify`          | Build and run website and catalogue tests   |
+| `npm run catalogue`       | Regenerate catalogue data                   |
+| `npm run catalogue:dev`   | Open the catalogue inspector/editor         |
+| `npm run discord:refresh` | Refresh Discord channel metadata            |
+| `npm run format`          | Format source, tests and this README        |
 
-| Change                                              | Start here                                                                        |
-| --------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Pages and layouts                                   | `src/pages/`, `src/layouts/`                                                      |
-| Shared UI and appearance                            | `src/components/`, `src/styles/`                                                  |
-| Search, filters and browser interactions            | `src/scripts/`                                                                    |
-| Guide rendering and source mapping                  | `src/lib/renderer.ts`, `src/lib/source-map.ts`                                    |
-| Inline editor and diagnostics                       | `src/scripts/page-canvas-editor.ts`, `src/lib/guide-validation.ts`                |
-| Auth, submissions and drafts                        | `src/lib/guide-api.ts`, `src/lib/guide-submission.ts`, `src/lib/draft-storage.ts` |
-| Boss/Slayer groups, tabs, names and classifications | [Catalogue configuration](catalogue/README.md)                                    |
-| Card and page header images                         | `src/assets/bosses/`, `src/assets/slayer/`                                        |
-
-Boss artwork filenames match the boss URL slug, for example `ivar.webp`.
-Existing boss images use 1200 × 675 WebP files. Solo/Group classifications are
-explicit in [boss-party-types.json](catalogue/boss-party-types.json), independent
-of guide titles or which guides are available.
-
-For content changes, edit the appropriate guide in your local `pvme-guides`
-checkout, then regenerate the catalogue and restart the site. Website-only names
-and classifications belong in catalogue configuration. Keep changes to these
-repositories separate when reviewing and committing.
-
-## Commands and checks
-
-| Command                 | Purpose                                                          |
-| ----------------------- | ---------------------------------------------------------------- |
-| `npm run dev`           | Prepare data and start the development server                    |
-| `npm run build`         | Prepare data, check types and build `dist/`                      |
-| `npm run preview`       | Serve the built static site                                      |
-| `npm test`              | Run website tests; tests that inspect pages need a current build |
-| `npm run verify`        | Build, then run website and catalogue tests                      |
-| `npm run catalogue`     | Regenerate catalogue data after guide/configuration changes      |
-| `npm run catalogue:dev` | Open the catalogue inspector/editor                              |
-| `npm run format`        | Format website source, tests and the main README                 |
-
-Run `npm run verify` before sharing changes. When changing rendering or editing,
-also run the full guide audits:
+Run `npm run verify` before sharing changes. For rendering or editor changes, also run:
 
 ```sh
 npx tsx scripts/audit-source-maps.ts
@@ -89,23 +53,14 @@ npx tsx scripts/audit-page-canvas.ts
 git diff --check
 ```
 
-These audits check source mapping and editing against the local guide corpus.
-Tests use synthetic API responses and do not require OAuth or real GitHub writes.
-The optional adjacent-backend test skips if its dependencies are unavailable.
+## Editor and deployment
 
-## Editing, authentication and release
+Use **Edit Page → Edit (in place)** for local editing. See [Editor development](docs/editor-development.md) for authentication, submission, recovery and build-time feature switches.
 
-Development supports local editing through **Edit Page → Edit (in place)**.
-For authenticated editing, mocked submission, recovery behavior and API
-constraints, see [Editor development](docs/editor-development.md).
+The [Pages workflow](.github/workflows/pages.yml) builds, tests and deploys on pushes to `main`, manual runs and a daily schedule. `SITE_URL` and `BASE_PATH` set the public origin and path. Local builds do not deploy.
 
-Production authentication, authenticated editing and submission each have a
-build-time switch. Application defaults are closed; the
-[Pages workflow](.github/workflows/pages.yml) explicitly enables all three.
-Changing a switch requires rebuilding. See the editor guide for verification
-commands before changing these settings.
+## Discord metadata
 
-The workflow builds and tests on pushes to `main`, manual runs and the daily
-schedule, then deploys `dist/` to GitHub Pages with fresh guide content.
-`SITE_URL` and `BASE_PATH` repository variables set the public origin and path.
-Local builds do not deploy anything.
+Development and build commands fetch the [live manifest](https://raw.githubusercontent.com/pvme/pvme-settings/master/manifest/manifest.json). If GitHub is unavailable, they reuse `.cache/discord-manifest.json` and log its snapshot time; without a valid cache, the build stops. Deployed pages receive updates on the next build.
+
+`src/data/public-discord-channels.json` controls which IDs are public. Review visibility before adding IDs; manifest entries alone do not make channels public. Private threads are excluded, and additional `DISCORD_LINKS_FILE` records and directory-derived links use the same public-ID filter.

@@ -17,8 +17,8 @@
     "catalogue": "tsx scripts/prepare-catalogue.ts",
     "catalogue:dev": "tsx scripts/prepare-catalogue.ts --inspect",
     "catalogue:test": "npm test --workspace=pvme-guide-catalogue",
-    "prebuild": "npm run catalogue && npm run previews:prepare",
-    "predev": "npm run catalogue && npm run previews:prepare",
+    "prebuild": "npm run discord:refresh && npm run catalogue && npm run previews:prepare",
+    "predev": "npm run discord:refresh && npm run catalogue && npm run previews:prepare",
     "discord:refresh": "tsx scripts/refresh-discord-channels.ts"
   },
   "dependencies": {

@@ -12,7 +12,8 @@ import {
   type Guide,
   type Hub,
 } from './catalogue';
-import metadata from '../data/discord-channels.json';
+import { loadDiscordChannels } from './discord-manifest';
+import publicChannels from '../data/public-discord-channels.json';
 import { guideSectionDestination } from './guide-destinations';
 import { resourceCategories } from './resource-guides';
 
@@ -159,13 +160,15 @@ export function createDiscordLinkResolver(
       };
   };
   for (const channel of channels) {
-    const target = channel.path
-      ? unique(guides.filter((g) => g.path === channel.path))
-      : channel.name
+    const target =
+      (channel.path
+        ? unique(guides.filter((g) => g.path === channel.path))
+        : undefined) ||
+      (channel.name
         ? namedGuide(channel.name) ||
           namedHub(channel.name) ||
           namedDirectory(channel.name)
-        : undefined;
+        : undefined);
     if (target) targets.set(channel.id, target);
   }
   const proposals = new Map<string, Map<string, Destination>>();
@@ -358,7 +361,8 @@ let cached: ReturnType<typeof createDiscordLinkResolver> | undefined;
 export function getDiscordLinkResolver() {
   if (!cached) {
     const { guides, bosses, slayer, root } = getCatalogue();
-    const channels: DiscordChannel[] = metadata.channels;
+    const channels: DiscordChannel[] = loadDiscordChannels();
+    const publicIds = new Set(publicChannels.ids);
     const extra = process.env.DISCORD_LINKS_FILE;
     const records = extra
       ? [...channels, ...JSON.parse(readFileSync(extra, 'utf8')).channels]
@@ -367,8 +371,15 @@ export function getDiscordLinkResolver() {
       guides,
       [...bosses, ...slayer],
       root,
-      records,
-      directoryReferences(root),
+      records.filter((record) => publicIds.has(record.id)),
+      directoryReferences(root).filter((link) => {
+        const address = discordAddress(link.raw);
+        return (
+          address &&
+          (publicIds.has(address.channel) ||
+            Boolean(address.message && publicIds.has(address.message)))
+        );
+      }),
     );
   }
   return cached;
