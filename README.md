@@ -61,6 +61,8 @@ The [Pages workflow](.github/workflows/pages.yml) builds, tests and deploys on p
 
 ## Discord metadata
 
-Development and build commands fetch the [live manifest](https://raw.githubusercontent.com/pvme/pvme-settings/master/manifest/manifest.json). If GitHub is unavailable, they reuse `.cache/discord-manifest.json` and log its snapshot time; without a valid cache, the build stops. Deployed pages receive updates on the next build.
+Development and build commands fetch the [verified applied manifest](https://pvme-guide-publisher-bi6xdqcqpq-uc.a.run.app/applied-manifest). The cache at `.cache/discord-manifest.json` records the endpoint, applied Git revision, pending flag and fetch time. Both `X-Manifest-Revision` and `X-Manifest-Pending` headers are required. A pending flag means newer structural intent is waiting; the response still contains only verified applied state and can be used safely.
+
+If the endpoint fails or returns invalid data/headers, builds reuse only a previously verified applied snapshot and log its revision/time; otherwise they stop. Pre-migration raw-master caches lack the required provenance and are rejected, not relabelled or reused. There is no raw-master fallback. The first migrated build therefore needs a successful endpoint fetch. Deployed pages receive updates on the next build.
 
 `src/data/public-discord-channels.json` controls which IDs are public. Review visibility before adding IDs; manifest entries alone do not make channels public. Private threads are excluded, and additional `DISCORD_LINKS_FILE` records and directory-derived links use the same public-ID filter.

@@ -4,7 +4,7 @@ import { validate, walkManifest } from './discord-manifest-schema.js';
 import publicChannels from '../data/public-discord-channels.json';
 
 export const MANIFEST_URL =
-  'https://raw.githubusercontent.com/pvme/pvme-settings/master/manifest/manifest.json';
+  'https://pvme-guide-publisher-bi6xdqcqpq-uc.a.run.app/applied-manifest';
 export const discordCache = resolve('.cache/discord-manifest.json');
 export function publicManifestChannels(
   input: unknown,
@@ -28,10 +28,38 @@ export function publicManifestChannels(
       path: node.publisherManaged ? (node.files[0] as string) : null,
     }));
 }
+interface AppliedManifestSnapshot {
+  source: string;
+  revision: string;
+  pending: boolean;
+  fetchedAt: string;
+  manifest: unknown;
+}
+
+export function verifiedAppliedSnapshot(
+  input: unknown,
+): AppliedManifestSnapshot {
+  const snapshot = input as AppliedManifestSnapshot | null;
+  if (
+    !snapshot ||
+    snapshot.source !== MANIFEST_URL ||
+    typeof snapshot.revision !== 'string' ||
+    !/^[a-f0-9]{40}$/i.test(snapshot.revision) ||
+    typeof snapshot.pending !== 'boolean' ||
+    typeof snapshot.fetchedAt !== 'string' ||
+    !Number.isFinite(Date.parse(snapshot.fetchedAt))
+  )
+    throw new Error(
+      'Unverified applied Discord snapshot; run npm run discord:refresh.',
+    );
+  publicManifestChannels(snapshot.manifest);
+  return snapshot;
+}
+
 export function loadDiscordChannels(file = discordCache) {
   // Fetching happens once in prebuild/predev, before synchronous Astro rendering.
-  const cached = JSON.parse(readFileSync(file, 'utf8'));
-  if (cached.source !== MANIFEST_URL)
-    throw new Error('Run npm run discord:refresh before building.');
+  const cached = verifiedAppliedSnapshot(
+    JSON.parse(readFileSync(file, 'utf8')),
+  );
   return publicManifestChannels(cached.manifest);
 }
